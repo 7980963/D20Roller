@@ -85,9 +85,6 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController insetsController = getWindow().getInsetsController();
-            if (insetsController != null) insetsController.setSystemBarsAppearance(0,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         } else {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
@@ -107,6 +104,14 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(outer);
+        // PhoneWindow can dereference a null DecorView before setContentView installs it.
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getDecorView().getWindowInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
 
         LinearLayout header = row();
         header.setPadding(dp(22), dp(8), dp(16), dp(8));
@@ -462,7 +467,7 @@ public final class MainActivity extends Activity {
             try { startActivity(intent); }
             catch (android.content.ActivityNotFoundException ex) { Toast.makeText(this, "未找到浏览器", Toast.LENGTH_SHORT).show(); }
         }), lp(-1, 52, 0, 16));
-        TextView footer = text("命运骰盘 1.0  ·  离线可用，无需权限\n独立制作的跑团工具，与 Wizards of the Coast 无关联。", 10, MUTED, false);
+        TextView footer = text("命运骰盘 " + BuildConfig.VERSION_NAME + "  ·  离线可用，无需权限\n独立制作的跑团工具，与 Wizards of the Coast 无关联。", 10, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(6), 1);
         content.addView(footer, lp(-1, -2, 0, 20));

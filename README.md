@@ -2,7 +2,7 @@
 
 原生 Android D20 掷骰 App。Java 17 + Android Views，自绘矢量骰盘，离线运行，无广告，无运行时权限，也没有第三方运行时依赖。
 
-这是 **1.0.0** 的历史版本。[原始调试安装包](dist/D20Roller-1.0.0-debug.apk) 在 Android 15 上存在启动闪退问题。请优先安装 [1.0.1 修复版](https://github.com/7980963/D20Roller/tree/v1.0.1)。
+当前版本为 **1.0.1**。使用 [1.0.1 调试安装包](dist/D20Roller-1.0.1-debug.apk) 可以直接覆盖安装 1.0.0，保留原设置和掷骰记录。
 
 ## 功能
 
@@ -24,8 +24,8 @@
 
 - Android 8.0 / API 26 及以上设备。
 - Android Studio，JDK 17 及以上（可使用 Android Studio 自带 JBR）。
-- Android SDK Platform 36、Build Tools 35.0.0。
-- Gradle Wrapper 8.14.3，Android Gradle Plugin 8.11.1。
+- Android SDK Platform 36、Build Tools 36.0.0。
+- Gradle Wrapper 9.6.0，Android Gradle Plugin 9.5.3。
 
 用 Android Studio 打开本目录，等待 Gradle 同步，选择模拟器或 Android 手机运行。首次同步需要网络以取得构建依赖。`local.properties` 中的 `sdk.dir` 由 Android Studio 配置，不应提交到版本库。
 
@@ -62,3 +62,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 随机源使用 `SecureRandom.nextInt(20) + 1`。动画中的数字仅用于视觉效果；真正的检定结果只抽取一次，并在动画前记入历史，旋转屏幕或重建 Activity 不会额外抽取。
 
 单元测试覆盖逐次修正值、成对取高取低、相等点数、目标相等、负数结果、攻击的天生 1/20、丢弃骰的 1/20、普通豁免与能力检定、无目标、数量边界、非法输入与随机源、不可变结果集。
+
+## 1.0.1 启动修复与验证（2026-12-12）
+
+在 Android 15 真机上复现了 1.0.0 的启动闪退。旧版在 `setContentView` 之前就向窗口请求系统栏控制器，系统内部尚未创建 `DecorView`，因此获取控制器时就会抛出空指针异常。1.0.1 先安装内容视图，再从已创建的根视图获取控制器。
+
+- 在同一台 Android 15（API 35）真机上覆盖安装了 1.0.1。冷启动后首页进入前台，数量控件和多骰结果均正常显示，验证期间没有新增崩溃记录。
+- `assembleDebug` 构建成功。APK 签名验证通过，签名证书与 1.0.0 相同。
+- `testDebugUnitTest` 的 13 项测试均通过。`lintDebug` 有 0 个错误、4 条关于 SDK、Gradle 版本和发布版资源压缩的警告。
+
+回归检查时，应确认冷启动后进程仍然存在、首页处于前台且能显示掷骰结果。仅凭 `am start -W` 的成功状态无法发现本次闪退，旧版在退出前也曾返回成功。
